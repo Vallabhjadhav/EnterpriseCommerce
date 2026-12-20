@@ -222,7 +222,15 @@ app.MapPost("/api/orders/{id:guid}/cancel", async (HttpContext context, Guid id,
     var order = await db.Orders.FirstOrDefaultAsync(o => o.Id == id, ct);
     if (order is null) return Results.NotFound();
     if (!context.User.IsInRole("Admin") && order.CustomerId != sub) return Results.Forbid();
-    if (order.Status == "Cancelled") return Results.Ok(order);
+    if (order.Status is "Cancelled" or "CancellationPending")
+    {
+        var currentItems = await db.OrderItems.Where(i => i.OrderId == order.Id).Select(i => new OrderItem(
+            i.ProductId, i.ProductName, i.UnitPrice, i.Quantity, i.TotalPrice, i.InventoryReservationId)).ToListAsync(ct);
+        var currentHistory = await db.OrderStatusHistory.Where(h => h.OrderId == order.Id).OrderBy(h => h.ChangedAt)
+            .Select(h => new OrderHistory(h.PreviousStatus, h.NewStatus, h.Reason ?? "No reason", h.ChangedAt)).ToListAsync(ct);
+        return Results.Ok(new OrderRecord(order.Id, order.OrderNumber, order.CustomerId, order.Status,
+            order.TotalAmount, order.CreatedAt, currentItems, currentHistory));
+    }
     if (order.Status is not ("InventoryReserved" or "Pending"))
         return Results.Conflict(new { detail = "This order cannot be cancelled." });
 

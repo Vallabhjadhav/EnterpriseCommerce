@@ -1,5 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using OrderService.Infrastructure.Data;
+using EnterpriseCommerce.Contracts;
+using EnterpriseCommerce.Messaging;
+using System.Text.Json;
 
 namespace OrderService.API.Workers;
 
@@ -80,7 +83,37 @@ public sealed class OrderReconciliationWorker(
                 }
                 else if (order.Status == "Pending" && reservations.Count == 0)
                 {
-                    logger.LogWarning("Order {OrderId} remains Pending without inventory reply", order.Id);
+                    var alreadyRetried = await db.OutboxMessages.AnyAsync(
+                        x => x.EventType == nameof(OrderPlacedV1) &&
+                             x.PayloadJson.Contains(order.Id.ToString()) &&
+                             x.CreatedAtUtc > DateTimeOffset.UtcNow.AddMinutes(-2),
+                        ct);
+                    if (!alreadyRetried)
+                    {
+                        var items = await db.OrderItems.Where(x => x.OrderId == order.Id).ToListAsync(ct);
+                        var evt = new OrderPlacedV1(
+                            Guid.NewGuid(),
+                            order.Id,
+                            Guid.TryParse(order.CustomerId, out var customerId) ? customerId : Guid.Empty,
+                            items.Select(x => new OrderLineV1(x.ProductId, x.Quantity, x.UnitPrice)).ToArray(),
+                            DateTimeOffset.UtcNow);
+                        db.OutboxMessages.Add(new OutboxMessage
+                        {
+                            Id = evt.EventId,
+                            EventType = nameof(OrderPlacedV1),
+                            PayloadJson = JsonSerializer.Serialize(evt)
+                        });
+                        order.UpdatedAt = DateTime.UtcNow;
+                        db.OrderStatusHistory.Add(new OrderStatusHistoryEntity
+                        {
+                            Id = Guid.NewGuid(),
+                            OrderId = order.Id,
+                            PreviousStatus = "Pending",
+                            NewStatus = "Pending",
+                            Reason = "Reconciliation re-emitted OrderPlacedV1"
+                        });
+                        logger.LogWarning("Re-emitted OrderPlacedV1 for stuck order {OrderId}", order.Id);
+                    }
                 }
             }
             catch (Exception exception)
