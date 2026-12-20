@@ -21,9 +21,9 @@ public sealed class CancellationConsumer(
         _channel = await connection.CreateChannelAsync(cancellationToken: stoppingToken);
         await _channel.ExchangeDeclareAsync("enterprisecommerce.events", ExchangeType.Topic,
             durable: true, autoDelete: false, cancellationToken: stoppingToken);
-        await _channel.QueueDeclareAsync("inventory.orders", durable: true, exclusive: false,
+        await _channel.QueueDeclareAsync("inventory.cancellations", durable: true, exclusive: false,
             autoDelete: false, arguments: null, cancellationToken: stoppingToken);
-        await _channel.QueueBindAsync("inventory.orders", "enterprisecommerce.events",
+        await _channel.QueueBindAsync("inventory.cancellations", "enterprisecommerce.events",
             "order.cancel.requested.v1", arguments: null, cancellationToken: stoppingToken);
 
         var consumer = new AsyncEventingBasicConsumer(_channel);
@@ -40,7 +40,7 @@ public sealed class CancellationConsumer(
                 await _channel.BasicNackAsync(delivery.DeliveryTag, false, true, stoppingToken);
             }
         };
-        await _channel.BasicConsumeAsync("inventory.orders", false, consumer, cancellationToken: stoppingToken);
+        await _channel.BasicConsumeAsync("inventory.cancellations", false, consumer, cancellationToken: stoppingToken);
         await Task.Delay(Timeout.InfiniteTimeSpan, stoppingToken);
     }
 
