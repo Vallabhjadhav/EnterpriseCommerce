@@ -16,6 +16,7 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
         {
             entity.ToTable("InventoryItems");
             entity.HasKey(i => i.ProductId);
+            entity.Property(i => i.RowVersion).IsRowVersion();
         });
         modelBuilder.Entity<StockReservationEntity>(entity =>
         {
@@ -46,6 +47,7 @@ public sealed class InventoryEntity
     public int QuantityAvailable { get; set; }
     public int QuantityReserved { get; set; }
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+    public byte[] RowVersion { get; set; } = [];
 }
 
 public sealed class StockReservationEntity

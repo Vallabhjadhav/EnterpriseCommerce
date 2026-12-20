@@ -20,6 +20,7 @@ public sealed class OrderDbContext(DbContextOptions<OrderDbContext> options) : D
             entity.Property(o => o.OrderNumber).HasMaxLength(50).IsRequired();
             entity.Property(o => o.CustomerId).HasMaxLength(450).IsRequired();
             entity.Property(o => o.TotalAmount).HasPrecision(18, 2);
+            entity.Property(o => o.RowVersion).IsRowVersion();
         });
         modelBuilder.Entity<OrderItemEntity>(entity =>
         {
@@ -59,6 +60,7 @@ public sealed class OrderEntity
     public decimal TotalAmount { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+    public byte[] RowVersion { get; set; } = [];
 }
 
 public sealed class OrderItemEntity
