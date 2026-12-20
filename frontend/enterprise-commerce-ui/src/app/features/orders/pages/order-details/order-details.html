@@ -5,6 +5,9 @@
   <h2>Order {{ current.orderNumber }}</h2>
   <p>Status: <span class="status">{{ current.status }}</span></p>
   <p class="total">Total: {{ current.totalAmount | currency:'INR' }}</p>
-  @if (current.status === 'InventoryReserved') { <button type="button" (click)="cancel()">Cancel Order</button> }
+  @if (current.status === 'InventoryReserved') {
+    <button type="button" (click)="pay()">Pay Now</button>
+    <button type="button" (click)="cancel()">Cancel Order</button>
+  }
 }
 </div>

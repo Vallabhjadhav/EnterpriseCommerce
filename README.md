@@ -39,6 +39,8 @@ D:\E-Commerce
 | ProductService | `https://localhost:7201` |
 | InventoryService | `https://localhost:7301` |
 | OrderService | `https://localhost:7401` |
+| PaymentService | `https://localhost:7501` |
+| NotificationService | `https://localhost:7601` |
 
 ## SQL Server setup
 

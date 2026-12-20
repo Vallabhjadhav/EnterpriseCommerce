@@ -19,11 +19,23 @@
     <Project Path="Services/InventoryService/InventoryService.Domain/InventoryService.Domain.csproj" />
     <Project Path="Services/InventoryService/InventoryService.Infrastructure/InventoryService.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/Services/NotificationService/">
+    <Project Path="Services/NotificationService/NotificationService.API/NotificationService.API.csproj" />
+    <Project Path="Services/NotificationService/NotificationService.Application/NotificationService.Application.csproj" />
+    <Project Path="Services/NotificationService/NotificationService.Domain/NotificationService.Domain.csproj" />
+    <Project Path="Services/NotificationService/NotificationService.Infrastructure/NotificationService.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/Services/OrderService/">
     <Project Path="Services/OrderService/OrderService.API/OrderService.API.csproj" />
     <Project Path="Services/OrderService/OrderService.Application/OrderService.Application.csproj" />
     <Project Path="Services/OrderService/OrderService.Domain/OrderService.Domain.csproj" />
     <Project Path="Services/OrderService/OrderService.Infrastructure/OrderService.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/Services/PaymentService/">
+    <Project Path="Services/PaymentService/PaymentService.API/PaymentService.API.csproj" />
+    <Project Path="Services/PaymentService/PaymentService.Application/PaymentService.Application.csproj" />
+    <Project Path="Services/PaymentService/PaymentService.Domain/PaymentService.Domain.csproj" />
+    <Project Path="Services/PaymentService/PaymentService.Infrastructure/PaymentService.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/Services/ProductService/">
     <Project Path="Services/ProductService/ProductService.API/ProductService.API.csproj" />
