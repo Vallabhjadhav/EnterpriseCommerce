@@ -1,0 +1,10 @@
+<div class="details-card">
+<a class="back" routerLink="/orders">← Back to orders</a>
+@if (error()) { <p role="alert">{{ error() }}</p> }
+@if (order(); as current) {
+  <h2>Order {{ current.orderNumber }}</h2>
+  <p>Status: <span class="status">{{ current.status }}</span></p>
+  <p class="total">Total: {{ current.totalAmount | currency:'INR' }}</p>
+  @if (current.status === 'InventoryReserved') { <button type="button" (click)="cancel()">Cancel Order</button> }
+}
+</div>

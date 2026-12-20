@@ -1,0 +1,30 @@
+<Solution>
+  <Folder Name="/Gateway/">
+    <Project Path="Gateway/ApiGateway/ApiGateway.csproj" />
+  </Folder>
+  <Folder Name="/Services/" />
+  <Folder Name="/Services/IdentityService/">
+    <Project Path="Services/IdentityService/IdentityService.API/IdentityService.API.csproj" />
+    <Project Path="Services/IdentityService/IdentityService.Application/IdentityService.Application.csproj" />
+    <Project Path="Services/IdentityService/IdentityService.Domain/IdentityService.Domain.csproj" />
+    <Project Path="Services/IdentityService/IdentityService.Infrastructure/IdentityService.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/Services/InventoryService/">
+    <Project Path="Services/InventoryService/InventoryService.API/InventoryService.API.csproj" />
+    <Project Path="Services/InventoryService/InventoryService.Application/InventoryService.Application.csproj" />
+    <Project Path="Services/InventoryService/InventoryService.Domain/InventoryService.Domain.csproj" />
+    <Project Path="Services/InventoryService/InventoryService.Infrastructure/InventoryService.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/Services/OrderService/">
+    <Project Path="Services/OrderService/OrderService.API/OrderService.API.csproj" />
+    <Project Path="Services/OrderService/OrderService.Application/OrderService.Application.csproj" />
+    <Project Path="Services/OrderService/OrderService.Domain/OrderService.Domain.csproj" />
+    <Project Path="Services/OrderService/OrderService.Infrastructure/OrderService.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/Services/ProductService/">
+    <Project Path="Services/ProductService/ProductService.API/ProductService.API.csproj" />
+    <Project Path="Services/ProductService/ProductService.Application/ProductService.Application.csproj" />
+    <Project Path="Services/ProductService/ProductService.Domain/ProductService.Domain.csproj" />
+    <Project Path="Services/ProductService/ProductService.Infrastructure/ProductService.Infrastructure.csproj" />
+  </Folder>
+</Solution>

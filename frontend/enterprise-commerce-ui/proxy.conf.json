@@ -1,0 +1,5 @@
+{
+  "/api": { "target": "https://localhost:7000", "secure": false, "changeOrigin": true },
+  "/.well-known": { "target": "https://localhost:7000", "secure": false, "changeOrigin": true },
+  "/connect": { "target": "https://localhost:7000", "secure": false, "changeOrigin": true }
+}

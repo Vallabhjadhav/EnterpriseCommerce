@@ -1,0 +1,47 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap');
+
+:root {
+  --ink: #0b1220;
+  --surface: #111827;
+  --surface-soft: #182235;
+  --panel: rgba(22, 32, 50, 0.92);
+  --panel-border: rgba(148, 163, 184, 0.14);
+  --text: #f8fafc;
+  --muted: #aab6c8;
+  --primary: #7c6cf2;
+  --primary-light: #9e92ff;
+  --cyan: #35c6d6;
+  --danger: #fb7185;
+  --success: #34d399;
+  --shadow: 0 24px 60px rgba(2, 6, 23, 0.34);
+}
+
+* { box-sizing: border-box; }
+
+html, body { min-height: 100%; }
+
+body {
+  margin: 0;
+  color: var(--text);
+  font-family: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  background:
+    radial-gradient(circle at 15% 10%, rgba(124, 108, 242, 0.18), transparent 28rem),
+    radial-gradient(circle at 90% 20%, rgba(53, 198, 214, 0.10), transparent 24rem),
+    linear-gradient(145deg, #080d17 0%, #0d1422 48%, #09111d 100%);
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.22;
+  background-image: linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: linear-gradient(to bottom, black, transparent 80%);
+}
+
+button, input { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+a { color: inherit; }

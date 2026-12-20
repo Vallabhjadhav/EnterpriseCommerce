@@ -1,0 +1,47 @@
+# Build output
+**/bin/
+**/obj/
+**/TestResults/
+**/.vs/
+
+# .NET local configuration and secrets
+**/appsettings.Development.json
+**/appsettings.Local.json
+**/appsettings.*.json
+!**/appsettings.json
+**/*.user
+**/*.suo
+**/secrets.json
+.env
+.env.*
+*.local
+**/*.pem
+**/*.pfx
+**/*keys*.json
+
+# Payment and email provider secrets
+**/*razorpay*
+**/*sendgrid*
+**/*azurecommunication*
+
+# EF temporary files
+*.db
+*.jfm
+
+# Angular / Node
+**/node_modules/
+**/.angular/
+**/dist/
+**/coverage/
+**/.nyc_output/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# IDE and OS
+.vscode/
+.idea/
+*.code-workspace
+.DS_Store
+Thumbs.db
+Desktop.ini

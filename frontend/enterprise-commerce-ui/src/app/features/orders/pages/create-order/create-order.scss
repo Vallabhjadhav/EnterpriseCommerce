@@ -1,0 +1,10 @@
+:host { display:block; }
+section { max-width:680px; margin:18px auto; border:1px solid var(--panel-border); border-radius:20px; background:var(--panel); padding:30px; box-shadow:var(--shadow); }
+h2 { margin:0 0 24px; font:800 32px 'Manrope',sans-serif; }
+form { display:grid; gap:16px; }
+label { display:grid; gap:8px; color:var(--muted); font-size:13px; font-weight:700; }
+input { width:100%; border:1px solid var(--panel-border); border-radius:10px; background:rgba(7,12,22,.72); color:var(--text); padding:13px 14px; outline:none; }
+input:focus { border-color:var(--primary-light); box-shadow:0 0 0 3px rgba(124,108,242,.12); }
+button { padding:13px 18px; }
+button:disabled { opacity:.55; cursor:not-allowed; }
+[role="alert"] { color:#fda4af; }

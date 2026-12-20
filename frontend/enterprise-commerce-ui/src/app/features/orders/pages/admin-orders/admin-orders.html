@@ -1,0 +1,13 @@
+<section>
+  <h2>Admin Console</h2>
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+  <div class="order-list">
+    @for (order of orders(); track order.id) {
+      <article class="order-row">
+        <strong>{{ order.orderNumber }}</strong>
+        <span>{{ order.customerId }}</span>
+        <span>{{ order.status }} · {{ order.totalAmount | currency:'INR' }}</span>
+      </article>
+    } @empty { <p>No orders found.</p> }
+  </div>
+</section>

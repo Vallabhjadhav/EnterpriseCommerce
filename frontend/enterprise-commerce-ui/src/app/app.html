@@ -1,0 +1,67 @@
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">EC</div>
+      <h1>Enterprise<span>Commerce</span></h1>
+    </div>
+    @if (auth.isAuthenticated()) {
+      <nav>
+        <a routerLink="/products">Products</a>
+        <a routerLink="/orders">My Orders</a>
+        <a routerLink="/orders/create">Place Order</a>
+        @if (auth.isSellerOrAdmin()) { <a routerLink="/products">Manage Products</a> }
+        @if (auth.isAdmin()) { <a routerLink="/orders/admin">Admin Console</a> }
+      </nav>
+      <button class="logout" type="button" (click)="logout()">Logout</button>
+    } @else {
+      <nav>
+        <a routerLink="/products">Products</a>
+      </nav>
+      <button class="logout" type="button" (click)="auth.openAuthPanel()">Sign in</button>
+    }
+  </header>
+
+  @if (auth.authPanelOpen() && !auth.isAuthenticated()) {
+    <div class="auth-overlay" (click)="auth.closeAuthPanel()">
+      <div class="auth-modal" (click)="$event.stopPropagation()">
+        <button class="close-auth" type="button" (click)="auth.closeAuthPanel()">×</button>
+      @if (authMode() === 'login') {
+        <form class="login-card" [formGroup]="loginForm" (ngSubmit)="login()">
+          <h2>Welcome back</h2>
+          @if (authMessage()) { <p class="success-message" role="status">{{ authMessage() }}</p> }
+          @if (loginError()) { <p role="alert">{{ loginError() }}</p> }
+          <label>Email <input formControlName="email" type="email" autocomplete="email" /></label>
+          <label>Password <input formControlName="password" type="password" autocomplete="current-password" /></label>
+          <button type="submit">Sign in securely</button>
+          <p class="auth-switch">New to EnterpriseCommerce? <button type="button" class="text-button" (click)="setAuthMode('register')">Create account</button></p>
+        </form>
+      } @else {
+        <form class="login-card" [formGroup]="registerForm" (ngSubmit)="register()">
+          <h2>Create your account</h2>
+          @if (loginError()) { <p role="alert">{{ loginError() }}</p> }
+          <label>Email <input formControlName="email" type="email" autocomplete="email" /></label>
+          @if (registerForm.controls.email.touched && registerForm.controls.email.invalid) {
+            <small class="field-error">Enter a valid email address.</small>
+          }
+          <label>Password <input formControlName="password" type="password" autocomplete="new-password" /></label>
+          @if (registerForm.controls.password.touched && registerForm.controls.password.invalid) {
+            <small class="field-error">Password must contain at least 8 characters.</small>
+          }
+          <label>Confirm password <input formControlName="confirmPassword" type="password" autocomplete="new-password" /></label>
+          @if (registerForm.touched && registerForm.hasError('passwordMismatch')) {
+            <small class="field-error">Passwords do not match.</small>
+          }
+          <button type="submit" [disabled]="registerForm.invalid">Create Customer account</button>
+          <p class="auth-switch">Already have an account? <button type="button" class="text-button" (click)="setAuthMode('login')">Sign in</button></p>
+        </form>
+      }
+      </div>
+    </div>
+  }
+
+  @if (!auth.isAuthenticated() && !auth.authPanelOpen()) {
+    <main class="content-shell"><router-outlet /></main>
+  } @else {
+    <main class="content-shell"><router-outlet /></main>
+  }
+</div>

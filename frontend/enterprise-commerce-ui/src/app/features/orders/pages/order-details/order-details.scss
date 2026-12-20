@@ -1,0 +1,8 @@
+:host { display:block; }
+.details-card { border:1px solid var(--panel-border); border-radius:20px; background:var(--panel); padding:30px; box-shadow:var(--shadow); }
+.back { color:var(--primary-light); text-decoration:none; font-weight:700; }
+h2 { margin:24px 0 8px; font:800 32px 'Manrope',sans-serif; }
+.status { color:var(--cyan); font-weight:800; }
+.total { font-size:22px; }
+button { padding:12px 16px; margin-top:16px; }
+[role="alert"] { color:#fda4af; }

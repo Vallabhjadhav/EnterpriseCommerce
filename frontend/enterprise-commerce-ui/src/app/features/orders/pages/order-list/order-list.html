@@ -1,0 +1,17 @@
+<section>
+  <div class="page-heading">
+    <h2>My Orders</h2>
+    <a routerLink="/orders/create">+ Place an order</a>
+  </div>
+  @if (loading()) { <p>Loading...</p> }
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+  <div class="order-grid">
+    @for (order of orders(); track order.id) {
+      <article class="order-card">
+        <a [routerLink]="['/orders', order.id]">{{ order.orderNumber }}</a>
+        <p><span class="status">{{ order.status }}</span></p>
+        <strong>{{ order.totalAmount | currency:'INR' }}</strong>
+      </article>
+    } @empty { @if (!loading()) { <p>No orders found.</p> } }
+  </div>
+</section>

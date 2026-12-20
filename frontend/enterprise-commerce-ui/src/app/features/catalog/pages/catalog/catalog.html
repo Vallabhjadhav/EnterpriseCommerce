@@ -1,0 +1,120 @@
+<section class="catalog-page">
+  <div class="catalog-heading">
+    <div>
+      <span class="eyebrow">Discover</span>
+      <h2>Featured Products</h2>
+    </div>
+    @if (canManage()) {
+      <button class="add-product" type="button" (click)="openCreate()">+ Add product</button>
+    }
+  </div>
+  <form class="catalog-filters" [formGroup]="filterForm" (ngSubmit)="applyFilters()">
+    <label class="search-filter">
+      <span>Search</span>
+      <input type="search" formControlName="search" placeholder="Search products..." />
+    </label>
+    <label>
+      <span>Category</span>
+      <select formControlName="category">
+        <option value="">All categories</option>
+        @for (category of categories(); track category) {
+          <option [value]="category">{{ category }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      <span>Min price</span>
+      <input type="number" formControlName="minPrice" min="0" step="100" placeholder="0" />
+    </label>
+    <label>
+      <span>Max price</span>
+      <input type="number" formControlName="maxPrice" min="0" step="100" placeholder="Any" />
+    </label>
+    <label>
+      <span>Sort by</span>
+      <select formControlName="sortBy">
+        <option value="name">Name</option>
+        <option value="price">Price</option>
+      </select>
+    </label>
+    <label>
+      <span>Order</span>
+      <select formControlName="sortOrder">
+        <option value="asc">Ascending</option>
+        <option value="desc">Descending</option>
+      </select>
+    </label>
+    <div class="filter-actions">
+      <button type="submit" class="apply-filter">Apply</button>
+      <button type="button" class="reset-filter" (click)="resetFilters()">Reset</button>
+    </div>
+  </form>
+  @if (loading()) { <p class="catalog-state">Loading catalog...</p> }
+  @if (error()) { <p class="catalog-state" role="alert">{{ error() }}</p> }
+  <div class="product-grid">
+    @for (product of products(); track product.id) {
+      <article class="product-card">
+        <div class="product-visual">
+          <span>{{ product.category }}</span>
+          <div class="product-icon">{{ product.name.charAt(0) }}</div>
+        </div>
+        @if (total() > pageSize()) {
+          <nav class="catalog-pagination" aria-label="Catalog pagination">
+            <button type="button" [disabled]="pageNumber() === 1" (click)="changePage(pageNumber() - 1)">Previous</button>
+            <span>Page {{ pageNumber() }} of {{ pageCount() }}</span>
+            <button type="button" [disabled]="pageNumber() >= pageCount()" (click)="changePage(pageNumber() + 1)">Next</button>
+          </nav>
+        }
+        <div class="product-body">
+          <h3>{{ product.name }}</h3>
+          <p class="category">{{ product.category }}</p>
+          <div class="product-meta">
+            <strong>{{ product.price | currency:'INR' }}</strong>
+            <span [class.out-of-stock]="product.available === 0">
+              {{ product.available > 0 ? product.available + ' in stock' : 'Out of stock' }}
+            </span>
+          </div>
+          <button type="button" [disabled]="product.available === 0" (click)="buy(product)">
+            {{ product.available === 0 ? 'Unavailable' : 'Buy now' }}
+          </button>
+          @if (canManage()) {
+            <div class="management-actions">
+              <button type="button" class="management-button edit-action" (click)="openEdit(product)" aria-label="Edit {{ product.name }}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.8 4.2l7 7L9.1 21H2.1v-7zM14.2 2.8l2.1-2.1a1.8 1.8 0 012.6 0l4.4 4.4a1.8 1.8 0 010 2.6l-2.1 2.1z" /></svg>
+                <span>Edit</span>
+              </button>
+              <button type="button" class="management-button delete-action" (click)="deleteProduct(product)" aria-label="Delete {{ product.name }}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l1 2h4v2H3V5h4zm-2 6h12l-1 12H7zm3 2v8h2v-8zm4 0v8h2v-8z" /></svg>
+                <span>Delete</span>
+              </button>
+            </div>
+          }
+        </div>
+      </article>
+    }
+  </div>
+
+  @if (managementOpen()) {
+    <div class="manager-overlay" (click)="closeManager()">
+      <form class="product-manager" [formGroup]="form" (ngSubmit)="saveProduct()" (click)="$event.stopPropagation()">
+        <button type="button" class="manager-close" (click)="closeManager()">×</button>
+        <span class="eyebrow">{{ editingId() ? 'Update catalog' : 'New catalog item' }}</span>
+        <h2>{{ editingId() ? 'Edit product' : 'Add product' }}</h2>
+        @if (error()) { <p class="manager-error" role="alert">{{ error() }}</p> }
+        <label>Name<input formControlName="name" maxlength="200" /></label>
+        <label>Category<input formControlName="category" maxlength="100" /></label>
+        <div class="manager-row">
+          <label>Price (INR)<input type="number" formControlName="price" min="0.01" step="0.01" /></label>
+          <label>Stock<input type="number" formControlName="stock" min="0" max="100000" /></label>
+        </div>
+        <label class="active-toggle">
+          <input type="checkbox" formControlName="isActive" />
+          <span>Active and visible to customers</span>
+        </label>
+        <button class="save-product" type="submit" [disabled]="saving() || form.invalid">
+          {{ saving() ? 'Saving...' : (editingId() ? 'Save changes' : 'Create product') }}
+        </button>
+      </form>
+    </div>
+  }
+</section>

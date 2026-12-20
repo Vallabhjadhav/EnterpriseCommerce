@@ -1,0 +1,8 @@
+:host { display:block; }
+section { padding:18px 0; }
+h2 { margin:0 0 24px; font:800 34px 'Manrope',sans-serif; }
+.order-list { display:grid; gap:12px; }
+.order-row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; align-items:center; border:1px solid var(--panel-border); border-radius:14px; background:var(--panel); padding:16px 18px; }
+.order-row strong { font-size:15px; }
+.order-row span { color:var(--muted); font-size:13px; }
+[role="alert"] { color:#fda4af; }

@@ -1,0 +1,13 @@
+<section>
+  <h2>Place Order</h2>
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <label>Product ID
+      <input formControlName="productId" />
+    </label>
+    <label>Quantity
+      <input type="number" formControlName="quantity" min="1" max="100" />
+    </label>
+    <button type="submit" [disabled]="saving() || form.invalid">{{ saving() ? 'Saving...' : 'Place Order' }}</button>
+  </form>
+</section>
