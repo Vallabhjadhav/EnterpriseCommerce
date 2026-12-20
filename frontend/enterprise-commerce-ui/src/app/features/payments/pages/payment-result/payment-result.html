@@ -1,0 +1,11 @@
+<div>
+  <a routerLink="/orders">← Back to orders</a>
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+  @if (payment(); as current) {
+    <h2>Payment status</h2>
+    <p>Status: {{ current.status }}</p>
+    <p>Amount: {{ current.amount | currency:current.currency }}</p>
+  } @else {
+    <p>Checking payment status...</p>
+  }
+</div>

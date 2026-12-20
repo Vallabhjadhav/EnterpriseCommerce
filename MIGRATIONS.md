@@ -10,6 +10,8 @@ Databases:
 - `ProductDB`
 - `InventoryDB`
 - `OrderDB`
+- `PaymentDB`
+- `NotificationDB`
 
 Run these commands from `D:\E-Commerce`.
 

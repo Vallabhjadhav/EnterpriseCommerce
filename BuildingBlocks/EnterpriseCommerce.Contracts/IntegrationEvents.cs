@@ -38,3 +38,19 @@ public record OrderReadyForPaymentV1(
     decimal Amount,
     string Currency,
     DateTimeOffset OccurredAtUtc);
+
+public record PaymentRequestedV1(
+    Guid EventId, Guid PaymentId, Guid OrderId,
+    decimal Amount, string Currency, DateTimeOffset OccurredAtUtc);
+
+public record PaymentSucceededV1(
+    Guid EventId, Guid PaymentId, Guid OrderId,
+    string ProviderPaymentId, DateTimeOffset OccurredAtUtc);
+
+public record PaymentFailedV1(
+    Guid EventId, Guid PaymentId, Guid OrderId,
+    string ReasonCode, DateTimeOffset OccurredAtUtc);
+
+public record PaymentRefundedV1(
+    Guid EventId, Guid PaymentId, Guid OrderId,
+    decimal Amount, DateTimeOffset OccurredAtUtc);

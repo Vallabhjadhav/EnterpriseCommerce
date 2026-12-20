@@ -286,6 +286,86 @@ app.MapGet("/api/orders/{id:guid}/history", async (HttpContext context, Guid id,
         .Select(h => new OrderHistory(h.PreviousStatus, h.NewStatus, h.Reason, h.ChangedAt)).ToListAsync(ct);
     return Results.Ok(history);
 }).RequireAuthorization();
+app.MapGet("/internal/orders/{id:guid}", (HttpRequest request, Guid id, OrderDbContext db) =>
+{
+    var configured = builder.Configuration["InternalApiKey"] ?? "development-inventory-internal-key-change-in-production";
+    if (!request.Headers.TryGetValue("X-Internal-Api-Key", out var supplied) ||
+        supplied.ToString() != configured)
+        return Results.Unauthorized();
+    var order = db.Orders.FirstOrDefault(o => o.Id == id);
+    return order is null
+        ? Results.NotFound()
+        : Results.Ok(new InternalOrderSnapshot(order.Id, order.CustomerId, order.Status,
+            order.TotalAmount, "INR"));
+}).AllowAnonymous();
+app.MapPost("/internal/orders/{id:guid}/payment-succeeded", async (
+    HttpRequest request,
+    Guid id,
+    OrderDbContext db,
+    CancellationToken ct) =>
+{
+    var configured = builder.Configuration["InternalApiKey"] ?? "development-inventory-internal-key-change-in-production";
+    if (!request.Headers.TryGetValue("X-Internal-Api-Key", out var supplied) ||
+        supplied.ToString() != configured)
+        return Results.Unauthorized();
+    var order = await db.Orders.FirstOrDefaultAsync(x => x.Id == id, ct);
+    if (order is null) return Results.NotFound();
+    if (order.Status == "Confirmed") return Results.Ok(new { orderId = id, status = "Confirmed", duplicate = true });
+    if (order.Status is not ("InventoryReserved" or "PaymentPending"))
+        return Results.Conflict(new { detail = "Order is not eligible for payment confirmation." });
+    var previous = order.Status;
+    order.Status = "Confirmed";
+    order.UpdatedAt = DateTime.UtcNow;
+    db.OrderStatusHistory.Add(new OrderStatusHistoryEntity
+    {
+        Id = Guid.NewGuid(),
+        OrderId = id,
+        PreviousStatus = previous,
+        NewStatus = "Confirmed",
+        Reason = "Verified payment succeeded"
+    });
+    await db.SaveChangesAsync(ct);
+    return Results.Ok(new { orderId = id, status = "Confirmed", duplicate = false });
+}).AllowAnonymous();
+app.MapPost("/internal/orders/{id:guid}/payment-failed", async (
+    HttpRequest request,
+    Guid id,
+    OrderDbContext db,
+    CancellationToken ct) =>
+{
+    var configured = builder.Configuration["InternalApiKey"] ?? "development-inventory-internal-key-change-in-production";
+    if (!request.Headers.TryGetValue("X-Internal-Api-Key", out var supplied) ||
+        supplied.ToString() != configured)
+        return Results.Unauthorized();
+    var order = await db.Orders.FirstOrDefaultAsync(x => x.Id == id, ct);
+    if (order is null) return Results.NotFound();
+    if (order.Status == "CancellationPending") return Results.Ok(new { orderId = id, status = "CancellationPending", duplicate = true });
+    if (order.Status is not ("InventoryReserved" or "PaymentPending"))
+        return Results.Conflict(new { detail = "Order is not eligible for payment failure handling." });
+    var previous = order.Status;
+    order.Status = "CancellationPending";
+    order.UpdatedAt = DateTime.UtcNow;
+    db.OrderStatusHistory.Add(new OrderStatusHistoryEntity
+    {
+        Id = Guid.NewGuid(),
+        OrderId = id,
+        PreviousStatus = previous,
+        NewStatus = "CancellationPending",
+        Reason = "Verified payment failed"
+    });
+    var cancellationEvent = new OrderCancellationRequestedV1(
+        Guid.NewGuid(),
+        id,
+        DateTimeOffset.UtcNow);
+    db.OutboxMessages.Add(new OutboxMessage
+    {
+        Id = cancellationEvent.EventId,
+        EventType = nameof(OrderCancellationRequestedV1),
+        PayloadJson = JsonSerializer.Serialize(cancellationEvent)
+    });
+    await db.SaveChangesAsync(ct);
+    return Results.Ok(new { orderId = id, status = "CancellationPending", duplicate = false });
+}).AllowAnonymous();
 app.MapGet("/api/orders/admin", async (OrderDbContext db, CancellationToken ct) =>
 {
     var entities = await db.Orders.ToListAsync(ct);
@@ -313,3 +393,4 @@ public record OrderRecord(Guid Id, string OrderNumber, string CustomerId, string
 public record ProductView(Guid Id, string Name, string Category, decimal Price, int Stock, bool IsActive);
 public record InventoryReserveRequest(Guid OrderId, Guid ProductId, int Quantity, int ReservationMinutes);
 public record InventoryReservation(Guid Id, Guid OrderId, Guid ProductId, int Quantity, string Status);
+public record InternalOrderSnapshot(Guid Id, string CustomerId, string Status, decimal TotalAmount, string Currency);
