@@ -1,4 +1,8 @@
 <Solution>
+  <Folder Name="/BuildingBlocks/">
+    <Project Path="BuildingBlocks/EnterpriseCommerce.Contracts/EnterpriseCommerce.Contracts.csproj" />
+    <Project Path="BuildingBlocks/EnterpriseCommerce.Messaging/EnterpriseCommerce.Messaging.csproj" />
+  </Folder>
   <Folder Name="/Gateway/">
     <Project Path="Gateway/ApiGateway/ApiGateway.csproj" />
   </Folder>

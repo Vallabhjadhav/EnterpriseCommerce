@@ -2,6 +2,9 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using InventoryService.Infrastructure.Data;
+using EnterpriseCommerce.Messaging;
+using RabbitMQ.Client;
+using InventoryService.API.Workers;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
@@ -9,6 +12,23 @@ var inventoryDb = builder.Configuration.GetConnectionString("InventoryDb");
 if (!string.IsNullOrWhiteSpace(inventoryDb) && !inventoryDb.Contains("<SET_SECURELY>"))
 {
     builder.Services.AddDbContext<InventoryDbContext>(options => options.UseSqlServer(inventoryDb));
+}
+var reliableWorkflowEnabled = builder.Configuration.GetSection("ReliableWorkflow").GetValue<bool>("Enabled");
+if (reliableWorkflowEnabled)
+{
+    var rabbitMq = builder.Configuration.GetSection("RabbitMq");
+    var rabbitConnection = await new ConnectionFactory
+    {
+        HostName = rabbitMq["HostName"] ?? "localhost",
+        Port = int.TryParse(rabbitMq["Port"], out var port) ? port : 5672,
+        VirtualHost = rabbitMq["VirtualHost"] ?? "/",
+        UserName = rabbitMq["UserName"] ?? "ecdev",
+        Password = rabbitMq["Password"] ?? string.Empty
+    }.CreateConnectionAsync();
+    builder.Services.AddSingleton(rabbitConnection);
+    builder.Services.AddSingleton<RabbitMqPublisher>();
+    builder.Services.AddHostedService<InventoryOutboxDispatcher>();
+    builder.Services.AddHostedService<OrderPlacedConsumer>();
 }
 var authority = builder.Configuration["Authentication:Authority"] ?? "https://localhost:7101/";
 var audience = builder.Configuration["Authentication:Audience"] ?? "enterprisecommerce-api";

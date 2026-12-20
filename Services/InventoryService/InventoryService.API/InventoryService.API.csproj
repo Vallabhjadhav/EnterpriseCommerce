@@ -18,6 +18,8 @@
   <ItemGroup>
     <ProjectReference Include="..\InventoryService.Application\InventoryService.Application.csproj" />
     <ProjectReference Include="..\InventoryService.Infrastructure\InventoryService.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\EnterpriseCommerce.Contracts\EnterpriseCommerce.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\EnterpriseCommerce.Messaging\EnterpriseCommerce.Messaging.csproj" />
   </ItemGroup>
 
 </Project>

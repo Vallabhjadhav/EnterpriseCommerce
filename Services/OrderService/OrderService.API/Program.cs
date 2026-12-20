@@ -3,6 +3,9 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using OrderService.Infrastructure.Data;
+using EnterpriseCommerce.Messaging;
+using RabbitMQ.Client;
+using OrderService.API.Workers;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
@@ -10,6 +13,22 @@ var orderDb = builder.Configuration.GetConnectionString("OrderDb");
 if (!string.IsNullOrWhiteSpace(orderDb) && !orderDb.Contains("<SET_SECURELY>"))
 {
     builder.Services.AddDbContext<OrderDbContext>(options => options.UseSqlServer(orderDb));
+}
+var reliableWorkflowEnabled = builder.Configuration.GetValue<bool>("ReliableWorkflow:Enabled");
+if (reliableWorkflowEnabled)
+{
+    var rabbitMq = builder.Configuration.GetSection("RabbitMq");
+    var rabbitConnection = await new ConnectionFactory
+    {
+        HostName = rabbitMq["HostName"] ?? "localhost",
+        Port = int.TryParse(rabbitMq["Port"], out var port) ? port : 5672,
+        VirtualHost = rabbitMq["VirtualHost"] ?? "/",
+        UserName = rabbitMq["UserName"] ?? "ecdev",
+        Password = rabbitMq["Password"] ?? string.Empty
+    }.CreateConnectionAsync();
+    builder.Services.AddSingleton(rabbitConnection);
+    builder.Services.AddSingleton<RabbitMqPublisher>();
+    builder.Services.AddHostedService<OrderOutboxDispatcher>();
 }
 builder.Services.AddHttpClient();
 builder.Services.AddHttpClient("ProductService", client =>

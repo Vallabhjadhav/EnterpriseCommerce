@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using EnterpriseCommerce.Messaging;
 
 namespace OrderService.Infrastructure.Data;
 
@@ -7,6 +8,8 @@ public sealed class OrderDbContext(DbContextOptions<OrderDbContext> options) : D
     public DbSet<OrderEntity> Orders => Set<OrderEntity>();
     public DbSet<OrderItemEntity> OrderItems => Set<OrderItemEntity>();
     public DbSet<OrderStatusHistoryEntity> OrderStatusHistory => Set<OrderStatusHistoryEntity>();
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+    public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -29,6 +32,20 @@ public sealed class OrderDbContext(DbContextOptions<OrderDbContext> options) : D
         {
             entity.ToTable("OrderStatusHistory");
             entity.HasKey(h => h.Id);
+        });
+        modelBuilder.Entity<OutboxMessage>(entity =>
+        {
+            entity.ToTable("OutboxMessages");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.EventType).HasMaxLength(200).IsRequired();
+            entity.Property(x => x.PayloadJson).IsRequired();
+            entity.HasIndex(x => new { x.PublishedAtUtc, x.NextAttemptAtUtc });
+        });
+        modelBuilder.Entity<InboxMessage>(entity =>
+        {
+            entity.ToTable("InboxMessages");
+            entity.HasKey(x => new { x.EventId, x.ConsumerName });
+            entity.Property(x => x.ConsumerName).HasMaxLength(200).IsRequired();
         });
     }
 }
