@@ -18,6 +18,11 @@ export interface PaymentView {
   providerCheckoutId: string | null;
 }
 
+export interface PaymentConfig {
+  provider: 'Mock' | 'Razorpay';
+  keyId: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PaymentService {
   private readonly http = inject(HttpClient);
@@ -29,6 +34,10 @@ export class PaymentService {
 
   getPayment(id: string): Observable<PaymentView> {
     return this.http.get<PaymentView>(`/api/payments/${id}`);
+  }
+
+  getConfig(): Observable<PaymentConfig> {
+    return this.http.get<PaymentConfig>('/api/payments/config');
   }
 
   sendMockSuccess(paymentId: string): Observable<unknown> {

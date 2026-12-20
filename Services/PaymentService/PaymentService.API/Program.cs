@@ -7,6 +7,10 @@ using PaymentService.Application;
 using PaymentService.Domain;
 using PaymentService.Infrastructure.Data;
 using PaymentService.Infrastructure.Providers;
+using EnterpriseCommerce.Contracts;
+using EnterpriseCommerce.Messaging;
+using RabbitMQ.Client;
+using PaymentService.API;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
@@ -38,7 +42,30 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     };
 });
 builder.Services.AddAuthorization();
-builder.Services.AddSingleton<IPaymentProvider, MockPaymentProvider>();
+var paymentProvider = builder.Configuration["Payments:Provider"] ?? "Mock";
+if (paymentProvider.Equals("Razorpay", StringComparison.OrdinalIgnoreCase))
+{
+    builder.Services.AddHttpClient(nameof(RazorpayPaymentProvider));
+    builder.Services.AddSingleton<IPaymentProvider, RazorpayPaymentProvider>();
+}
+else
+{
+    builder.Services.AddSingleton<IPaymentProvider, MockPaymentProvider>();
+}
+if (builder.Configuration.GetValue<bool>("RabbitMq:Enabled"))
+{
+    var rabbitMq = builder.Configuration.GetSection("RabbitMq");
+    var connection = await new ConnectionFactory
+    {
+        HostName = rabbitMq["HostName"] ?? "localhost",
+        Port = int.TryParse(rabbitMq["Port"], out var port) ? port : 5672,
+        VirtualHost = rabbitMq["VirtualHost"] ?? "/",
+        UserName = rabbitMq["UserName"] ?? "ecdev",
+        Password = rabbitMq["Password"] ?? ""
+    }.CreateConnectionAsync();
+    builder.Services.AddSingleton(connection);
+    builder.Services.AddHostedService<PaymentOutboxDispatcher>();
+}
 builder.Services.AddHttpClient("OrderService", client =>
 {
     client.BaseAddress = new Uri(builder.Configuration["Services:OrderService"] ?? "https://localhost:7401");
@@ -110,7 +137,11 @@ app.MapPost("/api/payments/checkout", async (
         return Results.Ok(new CheckoutResponse(
             existing.Id,
             existing.ProviderCheckoutId ?? "",
-            existing.ProviderCheckoutId is null ? $"/mock-checkout/{existing.Id}" : $"/mock-checkout/{existing.Id}",
+            existing.ProviderCheckoutId is null
+                ? $"/payments/mock/{existing.Id}"
+                : builder.Configuration["Payments:Provider"] == "Razorpay"
+                    ? $"/payments/razorpay/{existing.Id}"
+                    : $"/payments/mock/{existing.Id}",
             existing.Status.ToString()));
     }
 
@@ -151,6 +182,16 @@ app.MapPost("/api/payments/checkout", async (
         payment.Status.ToString()));
 }).RequireAuthorization();
 
+app.MapGet("/api/payments/config", (IConfiguration configuration) =>
+{
+    var provider = configuration["Payments:Provider"] ?? "Mock";
+    return Results.Ok(new PaymentConfig(
+        provider,
+        provider == "Razorpay"
+            ? configuration["Razorpay:KeyId"] ?? ""
+            : ""));
+}).AllowAnonymous();
+
 app.MapGet("/api/payments/{id:guid}", async (
     HttpContext http,
     Guid id,
@@ -173,6 +214,102 @@ app.MapGet("/api/payments/{id:guid}", async (
         payment.Currency,
         payment.ProviderCheckoutId));
 }).RequireAuthorization();
+
+app.MapPost("/api/payments/webhooks/razorpay", async (
+    HttpRequest request,
+    PaymentDbContext db,
+    IPaymentProvider provider,
+    IHttpClientFactory httpClientFactory,
+    IConfiguration configuration,
+    CancellationToken ct) =>
+{
+    using var ms = new MemoryStream();
+    await request.Body.CopyToAsync(ms, ct);
+    var raw = ms.ToArray();
+    var signature = request.Headers["X-Razorpay-Signature"].ToString();
+    if (!await provider.VerifyWebhookAsync(raw, signature, ct))
+        return Results.Unauthorized();
+
+    using var document = System.Text.Json.JsonDocument.Parse(raw);
+    var root = document.RootElement;
+    var eventName = root.TryGetProperty("event", out var eventElement)
+        ? eventElement.GetString() ?? ""
+        : "";
+    var entity = root
+        .GetProperty("payload")
+        .GetProperty("payment")
+        .GetProperty("entity");
+    var providerPaymentId = entity.GetProperty("id").GetString() ?? "";
+    var providerOrderId = entity.TryGetProperty("order_id", out var orderElement)
+        ? orderElement.GetString() ?? ""
+        : "";
+    var eventId = providerPaymentId + ":" + eventName;
+
+    await using var transaction = await db.Database.BeginTransactionAsync(ct);
+    if (await db.PaymentWebhooks.AnyAsync(
+        x => x.ProviderEventId == eventId,
+        ct))
+        return Results.Ok(new { duplicate = true });
+
+    db.PaymentWebhooks.Add(new PaymentWebhook
+    {
+        ProviderEventId = eventId,
+        SignatureVerified = true,
+        ProcessedAtUtc = DateTimeOffset.UtcNow
+    });
+    var payment = await db.Payments.FirstOrDefaultAsync(
+        x => x.ProviderCheckoutId == providerOrderId,
+        ct);
+    if (payment is not null)
+    {
+        var success = eventName == "payment.captured";
+        payment.Status = success ? PaymentStatus.Succeeded : PaymentStatus.Failed;
+        payment.ProviderPaymentId = providerPaymentId;
+        payment.UpdatedAtUtc = DateTimeOffset.UtcNow;
+
+        var eventIdForOutbox = Guid.NewGuid();
+        db.OutboxMessages.Add(success
+            ? new OutboxMessage
+            {
+                Id = eventIdForOutbox,
+                EventType = nameof(PaymentSucceededV1),
+                PayloadJson = System.Text.Json.JsonSerializer.Serialize(
+                    new PaymentSucceededV1(
+                        eventIdForOutbox,
+                        payment.Id,
+                        payment.OrderId,
+                        providerPaymentId,
+                        DateTimeOffset.UtcNow))
+            }
+            : new OutboxMessage
+            {
+                Id = eventIdForOutbox,
+                EventType = nameof(PaymentFailedV1),
+                PayloadJson = System.Text.Json.JsonSerializer.Serialize(
+                    new PaymentFailedV1(
+                        eventIdForOutbox,
+                        payment.Id,
+                        payment.OrderId,
+                        eventName,
+                        DateTimeOffset.UtcNow))
+            });
+        await db.SaveChangesAsync(ct);
+
+        var orderClient = httpClientFactory.CreateClient("OrderService");
+        using var stateRequest = new HttpRequestMessage(
+            HttpMethod.Post,
+            $"/internal/orders/{payment.OrderId}/{(success ? "payment-succeeded" : "payment-failed")}");
+        stateRequest.Headers.Add(
+            "X-Internal-Api-Key",
+            configuration["InternalApiKey"] ?? "development-inventory-internal-key-change-in-production");
+        var stateResponse = await orderClient.SendAsync(stateRequest, ct);
+        if (!stateResponse.IsSuccessStatusCode)
+            throw new InvalidOperationException(
+                $"Order state update failed with status {(int)stateResponse.StatusCode}");
+    }
+    await transaction.CommitAsync(ct);
+    return Results.Ok(new { duplicate = false });
+}).AllowAnonymous();
 
 app.MapPost("/api/payments/webhooks/mock", async (
     HttpRequest request,
@@ -214,6 +351,32 @@ app.MapPost("/api/payments/webhooks/mock", async (
         payment.Status = body.Success ? PaymentStatus.Succeeded : PaymentStatus.Failed;
         payment.ProviderPaymentId = body.ProviderPaymentId;
         payment.UpdatedAtUtc = DateTimeOffset.UtcNow;
+        var paymentEventId = Guid.NewGuid();
+        db.OutboxMessages.Add(body.Success
+            ? new OutboxMessage
+            {
+                Id = paymentEventId,
+                EventType = nameof(PaymentSucceededV1),
+                PayloadJson = System.Text.Json.JsonSerializer.Serialize(
+                    new PaymentSucceededV1(
+                        paymentEventId,
+                        payment.Id,
+                        payment.OrderId,
+                        payment.ProviderPaymentId ?? "",
+                        DateTimeOffset.UtcNow))
+            }
+            : new OutboxMessage
+            {
+                Id = paymentEventId,
+                EventType = nameof(PaymentFailedV1),
+                PayloadJson = System.Text.Json.JsonSerializer.Serialize(
+                    new PaymentFailedV1(
+                        paymentEventId,
+                        payment.Id,
+                        payment.OrderId,
+                        "ProviderPaymentFailed",
+                        DateTimeOffset.UtcNow))
+            });
     }
     await db.SaveChangesAsync(ct);
     if (payment is not null)
@@ -272,6 +435,19 @@ app.MapPost("/api/payments/{id:guid}/refund", async (
     });
     payment.Status = PaymentStatus.Refunded;
     payment.UpdatedAtUtc = DateTimeOffset.UtcNow;
+    var refundEventId = Guid.NewGuid();
+    db.OutboxMessages.Add(new OutboxMessage
+    {
+        Id = refundEventId,
+        EventType = nameof(PaymentRefundedV1),
+        PayloadJson = System.Text.Json.JsonSerializer.Serialize(
+            new PaymentRefundedV1(
+                refundEventId,
+                payment.Id,
+                payment.OrderId,
+                payment.Amount,
+                DateTimeOffset.UtcNow))
+    });
     await db.SaveChangesAsync(ct);
     return Results.Ok(new { paymentId = payment.Id, status = "Refunded", duplicate = false });
 }).RequireAuthorization();
@@ -286,3 +462,4 @@ public record CheckoutResponse(Guid PaymentId, string ProviderCheckoutId, string
 public record PaymentView(Guid Id, Guid OrderId, string Status, decimal Amount, string Currency, string? ProviderCheckoutId);
 public record InternalOrderSnapshot(Guid Id, string CustomerId, string Status, decimal TotalAmount, string Currency);
 public record MockWebhookRequest(string EventId, Guid PaymentId, bool Success, string? ProviderPaymentId);
+public record PaymentConfig(string Provider, string KeyId);

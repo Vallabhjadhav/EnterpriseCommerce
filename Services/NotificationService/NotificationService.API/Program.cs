@@ -8,6 +8,7 @@ using NotificationService.Domain;
 using NotificationService.Infrastructure.Data;
 using NotificationService.Infrastructure.Providers;
 using NotificationService.API;
+using RabbitMQ.Client;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
@@ -39,8 +40,35 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     };
 });
 builder.Services.AddAuthorization();
-builder.Services.AddSingleton<INotificationSender, MockNotificationSender>();
+var notificationProvider =
+    builder.Configuration["Notifications:Provider"] ?? "Mock";
+if (notificationProvider.Equals(
+    "AzureCommunicationServices",
+    StringComparison.OrdinalIgnoreCase))
+{
+    builder.Services.AddSingleton<INotificationSender, AzureCommunicationEmailSender>();
+}
+else
+{
+    builder.Services.AddSingleton<INotificationSender, MockNotificationSender>();
+}
 builder.Services.AddHostedService<NotificationDeliveryWorker>();
+var notificationRabbitEnabled =
+    builder.Configuration.GetValue<bool>("RabbitMq:Enabled");
+if (notificationRabbitEnabled)
+{
+    var rabbitMq = builder.Configuration.GetSection("RabbitMq");
+    var connection = await new ConnectionFactory
+    {
+        HostName = rabbitMq["HostName"] ?? "localhost",
+        Port = int.TryParse(rabbitMq["Port"], out var port) ? port : 5672,
+        VirtualHost = rabbitMq["VirtualHost"] ?? "/",
+        UserName = rabbitMq["UserName"] ?? "ecdev",
+        Password = rabbitMq["Password"] ?? ""
+    }.CreateConnectionAsync();
+    builder.Services.AddSingleton(connection);
+    builder.Services.AddHostedService<NotificationEventConsumer>();
+}
 
 var app = builder.Build();
 app.UseAuthentication();

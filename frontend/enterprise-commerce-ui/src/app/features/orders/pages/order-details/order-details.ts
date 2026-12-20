@@ -41,7 +41,7 @@ export class OrderDetails implements OnInit {
     if (!order) return;
     const idempotencyKey = `checkout-${order.id}-${crypto.randomUUID()}`;
     this.payments.createCheckout(order.id, idempotencyKey).subscribe({
-      next: checkout => this.router.navigate(['/payments/mock', checkout.paymentId]),
+      next: checkout => this.router.navigateByUrl(checkout.checkoutUrl),
       error: err => this.error.set(err.error?.detail ?? 'Unable to start payment')
     });
   }

@@ -10,7 +10,7 @@ public sealed class MockPaymentProvider : IPaymentProvider
         CancellationToken cancellationToken)
         => Task.FromResult(new CheckoutResult(
             $"mock_checkout_{request.PaymentId:N}",
-            $"/mock-checkout/{request.PaymentId}"));
+            $"/payments/mock/{request.PaymentId}"));
 
     public Task<bool> VerifyWebhookAsync(
         ReadOnlyMemory<byte> rawBody,

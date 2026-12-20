@@ -20,9 +20,7 @@
 **/*keys*.json
 
 # Payment and email provider secrets
-**/*razorpay*
 **/*sendgrid*
-**/*azurecommunication*
 
 # EF temporary files
 *.db
