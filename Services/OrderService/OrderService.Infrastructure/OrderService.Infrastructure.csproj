@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\OrderService.Application\OrderService.Application.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\EnterpriseCommerce.Messaging\EnterpriseCommerce.Messaging.csproj" />
   </ItemGroup>
 
   <ItemGroup>
