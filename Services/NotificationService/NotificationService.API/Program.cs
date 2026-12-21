@@ -73,6 +73,7 @@ if (notificationRabbitEnabled)
 var app = builder.Build();
 app.UseAuthentication();
 app.UseAuthorization();
+app.MapGet("/health", () => Results.Ok(new { status = "Healthy" }));
 
 using (var scope = app.Services.CreateScope())
 {

@@ -6,6 +6,8 @@ $env:ConnectionStrings__IdentityDb = "$common;Database=IdentityDB"
 $env:ConnectionStrings__ProductDb = "$common;Database=ProductDB"
 $env:ConnectionStrings__InventoryDb = "$common;Database=InventoryDB"
 $env:ConnectionStrings__OrderDb = "$common;Database=OrderDB"
+$env:ConnectionStrings__PaymentDb = "$common;Database=PaymentDB"
+$env:ConnectionStrings__NotificationDb = "$common;Database=NotificationDB"
 
 dotnet ef database update `
   --project Services/IdentityService/IdentityService.Infrastructure/IdentityService.Infrastructure.csproj `
@@ -26,3 +28,13 @@ dotnet ef database update `
   --project Services/OrderService/OrderService.Infrastructure/OrderService.Infrastructure.csproj `
   --startup-project Services/OrderService/OrderService.API/OrderService.API.csproj `
   --context OrderDbContext
+
+dotnet ef database update `
+  --project Services/PaymentService/PaymentService.Infrastructure/PaymentService.Infrastructure.csproj `
+  --startup-project Services/PaymentService/PaymentService.API/PaymentService.API.csproj `
+  --context PaymentDbContext
+
+dotnet ef database update `
+  --project Services/NotificationService/NotificationService.Infrastructure/NotificationService.Infrastructure.csproj `
+  --startup-project Services/NotificationService/NotificationService.API/NotificationService.API.csproj `
+  --context NotificationDbContext

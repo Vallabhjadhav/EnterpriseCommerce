@@ -18,7 +18,10 @@ if (!string.IsNullOrWhiteSpace(identityDb) && !identityDb.Contains("<SET_SECUREL
         .AddEntityFrameworkStores<EnterpriseIdentityDbContext>()
         .AddDefaultTokenProviders();
 }
-builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins("http://localhost:4200").AllowAnyHeader().AllowAnyMethod()));
+var corsOrigins = builder.Configuration["CorsOrigins"]?
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    ?? ["http://localhost:4200"];
+builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(corsOrigins).AllowAnyHeader().AllowAnyMethod()));
 var authority = builder.Configuration["Authentication:Authority"] ?? "https://localhost:7101";
 var audience = builder.Configuration["Authentication:Audience"] ?? "enterprisecommerce-api";
 var signingKey = builder.Configuration["Authentication:SigningKey"] ?? "development-only-signing-key-change-in-production";
@@ -47,6 +50,13 @@ var app = builder.Build();
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
+app.MapGet("/health", () => Results.Ok(new { status = "Healthy" }));
+
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<EnterpriseIdentityDbContext>();
+    await db.Database.MigrateAsync();
+}
 
 var users = new Dictionary<string, UserRecord>(StringComparer.OrdinalIgnoreCase)
 {

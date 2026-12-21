@@ -11,7 +11,10 @@ if (!string.IsNullOrWhiteSpace(productDb) && !productDb.Contains("<SET_SECURELY>
 {
     builder.Services.AddDbContext<ProductDbContext>(options => options.UseSqlServer(productDb));
 }
-builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins("http://localhost:4200").AllowAnyHeader().AllowAnyMethod()));
+var corsOrigins = builder.Configuration["CorsOrigins"]?
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    ?? ["http://localhost:4200"];
+builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(corsOrigins).AllowAnyHeader().AllowAnyMethod()));
 var authority = builder.Configuration["Authentication:Authority"] ?? "https://localhost:7101/";
 var audience = builder.Configuration["Authentication:Audience"] ?? "enterprisecommerce-api";
 var signingKey = builder.Configuration["Authentication:SigningKey"] ?? "development-only-signing-key-change-in-production";
@@ -44,6 +47,7 @@ var app = builder.Build();
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
+app.MapGet("/health", () => Results.Ok(new { status = "Healthy" }));
 
 var products = new List<Product>
 {

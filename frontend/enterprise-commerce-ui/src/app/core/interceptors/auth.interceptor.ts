@@ -4,7 +4,8 @@ import { AuthService } from '../services/auth';
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const auth = inject(AuthService);
-  if (!request.url.startsWith('/api/') || request.url.includes('/api/auth/login') || request.url.includes('/api/auth/register')) {
+  const requestPath = new URL(request.url, globalThis.location?.origin ?? 'http://localhost').pathname;
+  if (!requestPath.startsWith('/api/') || requestPath.includes('/api/auth/login') || requestPath.includes('/api/auth/register')) {
     return next(request);
   }
   const token = auth.accessToken();

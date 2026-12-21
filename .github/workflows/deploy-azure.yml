@@ -1,0 +1,83 @@
+name: Deploy to Azure
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  RESOURCE_GROUP: enterprise-commerce-rg
+  CONTAINER_APP_ENV: enterprise-commerce-env
+  ACR_NAME: enterprisecommercesafjqh
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    outputs:
+      image_tag: ${{ steps.tag.outputs.value }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+      - id: tag
+        run: echo "value=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+      - run: az acr login --name "$ACR_NAME"
+      - name: Build and push gateway
+        run: |
+          docker build -f Gateway/ApiGateway/Dockerfile -t "$ACR_NAME.azurecr.io/gateway:${GITHUB_SHA::12}" .
+          docker push "$ACR_NAME.azurecr.io/gateway:${GITHUB_SHA::12}"
+      - name: Build and push services
+        run: |
+          for service in Identity Product Inventory Order Payment Notification; do
+            docker build -f "Services/${service}Service/${service}Service.API/Dockerfile" -t "$ACR_NAME.azurecr.io/${service,,}-service:${GITHUB_SHA::12}" .
+            docker push "$ACR_NAME.azurecr.io/${service,,}-service:${GITHUB_SHA::12}"
+          done
+
+  deploy-services:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    steps:
+      - uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+      - name: Deploy container apps
+        env:
+          IMAGE_TAG: ${{ needs.build-and-push.outputs.image_tag }}
+        run: |
+          for app in identity product inventory order payment notification gateway; do
+            image_name="${app}-service"
+            if [ "$app" = "gateway" ]; then image_name="gateway"; fi
+            az containerapp update \
+              --name "$app" \
+              --resource-group "$RESOURCE_GROUP" \
+              --image "$ACR_NAME.azurecr.io/$image_name:$IMAGE_TAG" \
+              --set-env-vars ASPNETCORE_ENVIRONMENT=Production ASPNETCORE_HTTP_PORTS=8080
+          done
+
+  deploy-ui:
+    needs: deploy-services
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/enterprise-commerce-ui/package-lock.json
+      - run: npm ci
+        working-directory: frontend/enterprise-commerce-ui
+      - run: npm run build -- --configuration production
+        working-directory: frontend/enterprise-commerce-ui
+      - uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          action: upload
+          app_location: frontend/enterprise-commerce-ui
+          output_location: dist/enterprise-commerce-ui/browser
+          skip_app_build: true

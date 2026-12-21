@@ -1,0 +1,23 @@
+{
+  "navigationFallback": {
+    "rewrite": "/index.html",
+    "exclude": [
+      "/assets/*",
+      "/*.{css,js,ico,png,jpg,jpeg,gif,svg,woff,woff2,ttf}"
+    ]
+  },
+  "routes": [
+    {
+      "route": "/api/*",
+      "allowedRoles": ["anonymous", "authenticated"]
+    },
+    {
+      "route": "/.well-known/*",
+      "allowedRoles": ["anonymous"]
+    },
+    {
+      "route": "/connect/*",
+      "allowedRoles": ["anonymous", "authenticated"]
+    }
+  ]
+}
