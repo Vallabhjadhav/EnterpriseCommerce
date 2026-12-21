@@ -52,8 +52,9 @@ jobs:
           for app in identity product inventory order payment notification gateway; do
             image_name="${app}-service"
             if [ "$app" = "gateway" ]; then image_name="gateway"; fi
+            app_name="$image_name"
             az containerapp update \
-              --name "$app" \
+              --name "$app_name" \
               --resource-group "$RESOURCE_GROUP" \
               --image "$ACR_NAME.azurecr.io/$image_name:$IMAGE_TAG" \
               --set-env-vars ASPNETCORE_ENVIRONMENT=Production ASPNETCORE_HTTP_PORTS=8080
